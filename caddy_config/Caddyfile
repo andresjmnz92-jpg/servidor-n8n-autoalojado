@@ -17,3 +17,10 @@
 		Referrer-Policy "strict-origin-when-cross-origin"
 	}
 }
+
+postiz.{$N8N_DOMAIN} {
+	# Only the setup connection may claim the first account. Fail closed on restart.
+	@denied not remote_ip {$POSTIZ_SETUP_IP:127.0.0.1}
+	respond @denied 403
+	reverse_proxy postiz:5000
+}
