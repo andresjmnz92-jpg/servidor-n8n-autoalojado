@@ -19,7 +19,7 @@ own automations — an hourly job radar and a weekly reporting workflow.
 Four things keep it alive without me:
 
 | **Automatic patching** | `unattended-upgrades` with a reboot window at 3am local |
-| **Daily backups** | n8n volume at 2am → **Cloudflare R2**, 7 days local / 30 off-site |
+| **Daily backups** | n8n volume at 2am → **Cloudflare R2**, 2 local copies and 30 days in R2 |
 | **External watchdog** | GitHub Actions asks `/healthz` every 30 min and emails on failure |
 | **HTTPS that renews itself** | Caddy + Let's Encrypt, zero intervention |
 
@@ -28,6 +28,17 @@ pointed at a path that doesn't exist to confirm it goes red. **An alarm you have
 is an assumption, not a warning.**
 
 **And the backups were restored, not just written.**
+
+### n8n backup rotation
+
+The [user cron entry](backup/n8n.cron) runs the [backup](backup/n8n.py) at 07:00 UTC.
+Replace only the old n8n entry. It requires Python 3, Docker, Alpine, `flock`, `tar`,
+the `~/respaldos` directory and the rclone remote `r2:homelab-respaldos`.
+The script writes a temporary archive and checks free space in 1 MiB blocks.
+If space gets tight against a 3 GiB reserve, it can remove the oldest copy after
+comparing it with a download from R2. It keeps the last complete copy even if the backup fails.
+After checking the archive and upload, it keeps the two most recent dates. The 30-day
+remote cleanup applies only to daily n8n archives at the bucket root.
 
 ---
 

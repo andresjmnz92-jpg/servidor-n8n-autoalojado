@@ -19,7 +19,7 @@ cliente**, más mis propias automatizaciones: un radar de empleo cada hora y un 
 Cuatro cosas lo mantienen vivo sin mí:
 
 | **Parcheo automático** | `unattended-upgrades` con ventana de reinicio a las 3 a.m. hora local |
-| **Respaldos diarios** | volumen de n8n a las 2 a.m. → **Cloudflare R2**, 7 días dentro / 30 fuera |
+| **Respaldos diarios** | volumen de n8n a las 2 a.m. → **Cloudflare R2**, 2 copias locales y 30 días en R2 |
 | **Vigilante externo** | GitHub Actions pregunta por `/healthz` cada 30 min y avisa por correo |
 | **HTTPS que se renueva solo** | Caddy + Let's Encrypt, sin intervención |
 
@@ -28,6 +28,17 @@ que no existe para confirmar que se pone rojo. **Una alarma que nunca has visto 
 suposición, no un aviso.**
 
 **Y los respaldos se restauraron, no solo se escribieron.**
+
+### Rotación de n8n
+
+El [cron del usuario](backup/n8n.cron) ejecuta [el respaldo](backup/n8n.py) a las 07:00 UTC.
+Sustituye solo la entrada anterior de n8n. Requiere Python 3, Docker, Alpine, `flock`,
+`tar`, el directorio `~/respaldos` y el remoto de rclone `r2:homelab-respaldos`.
+El script escribe un archivo temporal y comprueba el espacio por bloques de 1 MiB.
+Si peligra la reserva de 3 GiB, puede retirar la copia más antigua tras compararla con
+una descarga de R2. Conserva la última copia completa incluso si falla el respaldo.
+Tras validar el archivo y la subida, deja las dos fechas más recientes. La limpieza
+remota a los 30 días solo afecta a los archivos diarios de n8n en la raíz del bucket.
 
 ---
 
