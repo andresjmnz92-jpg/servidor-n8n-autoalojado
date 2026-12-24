@@ -208,3 +208,34 @@ Written down because a status without its gaps isn't a status.
 This repository is public. The private SSH key, `.env` files and passwords never go in here, and
 `.gitignore` blocks them. The n8n encryption key in particular decrypts every stored credential —
 a backup without it is a file nobody can open, which is exactly why the two are stored apart.
+
+## Optional Postiz deployment
+
+[Postiz](postiz/compose.yaml) runs as a separate Compose project. Only its web service joins
+Caddy's existing network. PostgreSQL, Redis, Temporal and Elasticsearch stay on internal
+networks. The stack publishes no host ports. Check available RAM and disk before pulling
+images. Allow room for extracted layers, databases, uploads, backups and future upgrades.
+
+After the PR is merged, run `git pull --ff-only` on the server. Create the ignored
+`postiz/.env` once, with mode 600, following [the template](postiz/.env.example).
+Keep the encryption key safe. Use the same trusted public IP for SSH and the browser during
+setup. From the repository root in that SSH session, run each step only if the previous one
+succeeded. Wait for the web service to be ready before reloading Caddy.
+
+```sh
+docker compose -f postiz/compose.yaml --env-file postiz/.env config -q
+docker compose -f postiz/compose.yaml --env-file postiz/.env up -d
+docker compose -f postiz/compose.yaml --env-file postiz/.env ps
+setup_ip=${SSH_CONNECTION%% *}
+docker compose exec -T -e POSTIZ_SETUP_IP="${setup_ip:?SSH required}" caddy caddy validate --adapter caddyfile --config - < caddy_config/Caddyfile
+docker compose exec -T -e POSTIZ_SETUP_IP="${setup_ip:?SSH required}" caddy caddy reload --adapter caddyfile --config - < caddy_config/Caddyfile
+```
+
+Standard input reads the file from Git even if the single-file bind mount still points at
+an older copy. Check HTTPS for Postiz and n8n's `/healthz` from outside. After a restart,
+repeat the two Caddy commands from the trusted connection to restore setup access.
+
+Only the owner should create the first account. Keep `DISABLE_REGISTRATION=true`, verify
+that a second signup is blocked, then review the IP restriction in a separate PR before
+opening access. The existing n8n backup does not cover Postiz. Back up both databases,
+uploads and configuration separately and test a restore before connecting channels.

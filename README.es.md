@@ -212,3 +212,35 @@ Este repositorio es público. La llave SSH privada, los archivos `.env` y las co
 aquí, y el `.gitignore` los bloquea. La clave de cifrado de n8n en particular descifra todas las
 credenciales guardadas — un respaldo sin ella es un archivo que nadie puede abrir, que es
 exactamente por lo que las dos se guardan separadas.
+
+## Despliegue opcional de Postiz
+
+[Postiz](postiz/compose.yaml) corre en un proyecto Compose separado. Solo el servicio web
+comparte la red de Caddy. PostgreSQL, Redis, Temporal y Elasticsearch usan redes internas.
+Ningún servicio publica puertos en el servidor. Antes de descargar imágenes, comprueba la
+RAM y el disco. Deja espacio para las capas extraídas, las bases de datos, los archivos,
+los respaldos y las próximas actualizaciones.
+
+Después de fusionar la PR, ejecuta `git pull --ff-only` en el servidor. Crea una sola vez
+`postiz/.env` con permisos 600 según [la plantilla](postiz/.env.example). Git lo ignora.
+Guarda la clave de cifrado en un lugar seguro. Durante el alta, usa la misma IP pública
+de confianza para SSH y el navegador. Desde la raíz del repo en esa sesión SSH, ejecuta
+cada paso solo si el anterior salió bien. Espera a que la web esté lista antes de recargar Caddy.
+
+```sh
+docker compose -f postiz/compose.yaml --env-file postiz/.env config -q
+docker compose -f postiz/compose.yaml --env-file postiz/.env up -d
+docker compose -f postiz/compose.yaml --env-file postiz/.env ps
+setup_ip=${SSH_CONNECTION%% *}
+docker compose exec -T -e POSTIZ_SETUP_IP="${setup_ip:?SSH required}" caddy caddy validate --adapter caddyfile --config - < caddy_config/Caddyfile
+docker compose exec -T -e POSTIZ_SETUP_IP="${setup_ip:?SSH required}" caddy caddy reload --adapter caddyfile --config - < caddy_config/Caddyfile
+```
+
+La entrada estándar permite leer la versión de Git aunque Docker siga montando una copia
+anterior del archivo. Comprueba desde fuera el HTTPS de Postiz y `/healthz` de n8n. Tras un
+reinicio, repite los dos comandos de Caddy desde la conexión de confianza para recuperar el acceso.
+
+Solo el dueño debe crear la primera cuenta. Mantén `DISABLE_REGISTRATION=true`, verifica que
+no admita otra alta y revisa la restricción de IP en una PR aparte antes de abrir el acceso.
+El respaldo de n8n no incluye Postiz. Respalda ambas bases, los archivos y la configuración
+por separado y prueba la restauración antes de conectar canales.

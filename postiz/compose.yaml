@@ -1,0 +1,155 @@
+# Based on https://github.com/gitroomhq/postiz-app/blob/main/docker-compose.yaml
+name: postiz
+
+x-runtime: &runtime
+  restart: unless-stopped
+  logging:
+    driver: local
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  postiz:
+    <<: *runtime
+    mem_limit: 1792m
+    image: ghcr.io/gitroomhq/postiz-app:latest@sha256:60ea50479116d319b1feda4a74398492c251a5cae0cc1b9a1889ca64aa017397
+    environment:
+      MAIN_URL: https://postiz.sikorre.com
+      FRONTEND_URL: https://postiz.sikorre.com
+      NEXT_PUBLIC_BACKEND_URL: https://postiz.sikorre.com/api
+      BACKEND_INTERNAL_URL: http://localhost:3000
+      JWT_SECRET: ${JWT_SECRET:?Falta JWT_SECRET en .env}
+      ENCRYPTION_PROVIDER: local
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?Falta ENCRYPTION_KEY en .env}
+      DATABASE_URL: postgresql://postiz-user:${POSTIZ_DB_PASSWORD:?Falta POSTIZ_DB_PASSWORD en .env}@postiz-postgres:5432/postiz-db
+      REDIS_URL: redis://postiz-redis:6379
+      TEMPORAL_ADDRESS: temporal:7233
+      IS_GENERAL: "true"
+      DISABLE_REGISTRATION: "${DISABLE_REGISTRATION:-true}"
+      STORAGE_PROVIDER: local
+      UPLOAD_DIRECTORY: /uploads
+      NEXT_PUBLIC_UPLOAD_STATIC_DIRECTORY: /uploads
+      NEXT_PUBLIC_UPLOAD_DIRECTORY: /uploads
+      API_LIMIT: "30"
+      NEXT_TELEMETRY_DISABLED: "1"
+    volumes:
+      - postiz-config:/config
+      - postiz-uploads:/uploads
+    depends_on:
+      postiz-postgres:
+        condition: service_healthy
+      postiz-redis:
+        condition: service_healthy
+      temporal:
+        condition: service_healthy
+    networks: [proxy, datos, tareas]
+
+  postiz-postgres:
+    <<: *runtime
+    mem_limit: 384m
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: postiz-user
+      POSTGRES_DB: postiz-db
+      POSTGRES_PASSWORD: ${POSTIZ_DB_PASSWORD:?Falta POSTIZ_DB_PASSWORD en .env}
+    volumes:
+      - postgres-volume:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postiz-user", "-d", "postiz-db"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    networks: [datos]
+
+  postiz-redis:
+    <<: *runtime
+    mem_limit: 192m
+    image: redis:7.2
+    volumes:
+      - postiz-redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    networks: [datos]
+
+  temporal-postgresql:
+    <<: *runtime
+    mem_limit: 384m
+    image: postgres:16
+    environment:
+      POSTGRES_USER: temporal
+      POSTGRES_PASSWORD: ${TEMPORAL_DB_PASSWORD:?Falta TEMPORAL_DB_PASSWORD en .env}
+    volumes:
+      - temporal-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "temporal"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    networks: [tareas]
+
+  temporal-elasticsearch:
+    <<: *runtime
+    mem_limit: 768m
+    image: elasticsearch:7.17.27
+    environment:
+      discovery.type: single-node
+      ES_JAVA_OPTS: "-Xms256m -Xmx256m"
+      xpack.security.enabled: "false"
+      cluster.routing.allocation.disk.threshold_enabled: "true"
+      cluster.routing.allocation.disk.watermark.low: 3gb
+      cluster.routing.allocation.disk.watermark.high: 2gb
+      cluster.routing.allocation.disk.watermark.flood_stage: 1gb
+    volumes:
+      - temporal-search:/usr/share/elasticsearch/data
+    networks: [tareas]
+
+  temporal:
+    <<: *runtime
+    mem_limit: 640m
+    image: temporalio/auto-setup:1.28.1
+    environment:
+      DB: postgres12
+      DB_PORT: "5432"
+      POSTGRES_USER: temporal
+      POSTGRES_PWD: ${TEMPORAL_DB_PASSWORD:?Falta TEMPORAL_DB_PASSWORD en .env}
+      POSTGRES_SEEDS: temporal-postgresql
+      DYNAMIC_CONFIG_FILE_PATH: config/dynamicconfig/postiz-sql.yaml
+      ENABLE_ES: "true"
+      ES_SEEDS: temporal-elasticsearch
+      ES_VERSION: v7
+      TEMPORAL_NAMESPACE: default
+    depends_on:
+      temporal-postgresql:
+        condition: service_healthy
+      temporal-elasticsearch:
+        condition: service_started
+    volumes:
+      - ./dynamicconfig:/etc/temporal/config/dynamicconfig:ro
+    healthcheck:
+      test: ["CMD", "temporal", "operator", "namespace", "describe", "--namespace", "default", "--address", "temporal:7233"]
+      interval: 10s
+      timeout: 8s
+      retries: 30
+      start_period: 30s
+    networks: [tareas]
+
+volumes:
+  postiz-config:
+  postiz-uploads:
+  postgres-volume:
+  postiz-redis-data:
+  temporal-db:
+  temporal-search:
+
+networks:
+  proxy:
+    external: true
+    name: servidor-n8n-autoalojado_n8n_net
+  datos:
+    internal: true
+  tareas:
+    internal: true
