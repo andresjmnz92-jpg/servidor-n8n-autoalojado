@@ -42,7 +42,9 @@ def create(target):
     previous = copies()
     # Use yesterday's size to avoid pausing a live tar stream for a long R2 check.
     make_room(max(BLOCK, previous[-1].stat().st_size) if previous else BLOCK)
-    cmd = ["/usr/bin/docker", "run", "--rm", "--user", f"{os.getuid()}:{os.getgid()}",
+    # The attached stdout carries the archive. Never duplicate it in Docker logs.
+    cmd = ["/usr/bin/docker", "run", "--rm", "--log-driver", "none",
+           "--user", f"{os.getuid()}:{os.getgid()}",
            "-v", "n8n_data:/data:ro", "alpine", "tar", "czf", "-", "-C", "/data", "."]
     tmp = NamedTemporaryFile(dir=ROOT, prefix=".n8n-", delete=False)
     partial = Path(tmp.name)
