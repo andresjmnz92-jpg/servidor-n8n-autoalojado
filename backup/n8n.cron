@@ -1,0 +1,1 @@
+0 7 * * * /usr/bin/flock -n "$HOME/respaldos" /usr/bin/python3 "$HOME/servidor-n8n-autoalojado/backup/n8n.py"
