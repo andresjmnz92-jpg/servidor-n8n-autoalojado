@@ -257,6 +257,13 @@ different IP, check that GET and HEAD work for a real file and that `/uploads/`,
 `/api/auth/can-register` and POST to the file return 403. Recheck the filename pattern
 when upgrading Postiz.
 
+[LinkedIn](https://docs.postiz.com/self-host/providers/linkedin) profiles and pages
+share `LINKEDIN_CLIENT_ID` and `LINKEDIN_CLIENT_SECRET` in `postiz/.env`. Register
+both redirects in the same app under the Postiz HTTPS origin,
+`/integrations/social/linkedin` and `/integrations/social/linkedin-page`. Check
+the organization scopes under **Auth** even for personal profiles. Recreate only
+Postiz with the command above and authorize each channel separately from the allowed IP.
+
 Only the owner should create the first account. Keep `DISABLE_REGISTRATION=true`, verify
 that a second signup is blocked, then review the IP restriction in a separate PR before
 opening access. The existing n8n backup does not cover Postiz. Back up both databases,
