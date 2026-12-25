@@ -268,6 +268,9 @@ For TikTok, set `TIKTOK_CLIENT_ID` and `TIKTOK_CLIENT_SECRET` in `postiz/.env`.
 Use Sandbox credentials for testing. When switching environments, update both
 values and recreate only Postiz with the command above.
 
+To connect X with OAuth 2.0, set `X_OAUTH_VERSION`, `X_CLIENT_ID` and
+`X_CLIENT_SECRET` in `postiz/.env`. Recreate only Postiz with the command above.
+
 Only the owner should create the first account. Keep `DISABLE_REGISTRATION=true`, verify
 that a second signup is blocked, then review the IP restriction in a separate PR before
 opening access. The existing n8n backup does not cover Postiz. Back up both databases,
