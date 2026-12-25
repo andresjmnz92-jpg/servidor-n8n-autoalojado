@@ -262,6 +262,13 @@ otra IP, comprueba que GET y HEAD funcionan con un archivo real y que `/uploads/
 `/api/auth/can-register` y POST al archivo devuelven 403. Revisa el patrón de nombres
 al actualizar Postiz.
 
+El perfil y la página de [LinkedIn](https://docs.postiz.com/self-host/providers/linkedin)
+comparten `LINKEDIN_CLIENT_ID` y `LINKEDIN_CLIENT_SECRET` en `postiz/.env`. Registra
+los dos retornos en la misma aplicación con el dominio HTTPS de Postiz,
+`/integrations/social/linkedin` y `/integrations/social/linkedin-page`. Comprueba
+en **Auth** los permisos de organización incluso para el perfil personal. Recrea
+solo Postiz con el comando anterior y autoriza cada canal por separado desde la IP permitida.
+
 Solo el dueño debe crear la primera cuenta. Mantén `DISABLE_REGISTRATION=true`, verifica que
 no admita otra alta y revisa la restricción de IP en una PR aparte antes de abrir el acceso.
 El respaldo de n8n no incluye Postiz. Respalda ambas bases, los archivos y la configuración
