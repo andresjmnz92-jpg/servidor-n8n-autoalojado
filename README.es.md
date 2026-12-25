@@ -266,3 +266,33 @@ Solo el dueño debe crear la primera cuenta. Mantén `DISABLE_REGISTRATION=true`
 no admita otra alta y revisa la restricción de IP en una PR aparte antes de abrir el acceso.
 El respaldo de n8n no incluye Postiz. Respalda ambas bases, los archivos y la configuración
 por separado y prueba la restauración antes de conectar canales.
+
+### Retención de archivos de Postiz
+
+La imagen fijada en v1.47.0 usa `Math.random()` para los nombres. Cualquiera que obtenga
+una URL pública puede compartirla. Cambiar el generador en Postiz a
+`crypto.randomBytes(32).toString('hex')` sería compatible con la regla actual de Caddy.
+Conserva la comprobación de la URI original y prueba desde otra IP que se rechacen
+tanto los directorios como los intentos de subir de carpeta tras cada actualización.
+
+El [servicio opcional de limpieza](postiz/retention.cjs) reutiliza esa imagen en la red
+interna de la base. En el PC, ejecuta `node --test postiz/retention.test.cjs`.
+En el servidor, revisa primero la prueba en seco. La lista contiene rutas privadas.
+Activa el servicio solo tras aprobar la lista y revisar el respaldo.
+
+```sh
+docker compose -f postiz/compose.yaml --env-file postiz/.env run --rm --no-deps -T retention --dry-run
+docker compose -f postiz/compose.yaml --env-file postiz/.env up -d --no-deps --pull never --no-build retention
+docker compose -f postiz/compose.yaml --env-file postiz/.env logs --tail 10 retention
+```
+
+Al arrancar y cada hora, elimina imágenes y MP4 con ruta fechada y más de 72 horas.
+Conserva los archivos de publicaciones pendientes (incluso vencidas), borradores,
+errores, hilos recurrentes, medios en proceso y otros registros protegidos. Tras
+publicar, espera al menos 72 horas desde la más tardía de las fechas programada y
+real. Comprueba rutas, identificadores y miniaturas. Bloquea brevemente la escritura
+en Post y Media. Si hay conflicto de bloqueo, falla una consulta o no puede interpretar
+los adjuntos, omite la limpieza. Conserva las filas de la base, así que algunas vistas
+previas y entradas de la biblioteca pueden apuntar a archivos caducados.
+Para detenerlo, ejecuta `docker compose -f postiz/compose.yaml --env-file postiz/.env stop retention`.
+Detenerlo no recupera lo eliminado. Revisa el esquema y repite la prueba en seco al actualizar.

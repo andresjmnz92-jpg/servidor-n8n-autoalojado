@@ -13,7 +13,7 @@ services:
   postiz:
     <<: *runtime
     mem_limit: 1792m
-    image: ghcr.io/gitroomhq/postiz-app:latest@sha256:60ea50479116d319b1feda4a74398492c251a5cae0cc1b9a1889ca64aa017397
+    image: &postiz_image ghcr.io/gitroomhq/postiz-app:latest@sha256:60ea50479116d319b1feda4a74398492c251a5cae0cc1b9a1889ca64aa017397
     environment:
       MAIN_URL: https://postiz.sikorre.com
       FRONTEND_URL: https://postiz.sikorre.com
@@ -48,6 +48,29 @@ services:
       temporal:
         condition: service_healthy
     networks: [proxy, datos, tareas]
+
+  retention:
+    <<: *runtime
+    profiles: [retention]
+    image: *postiz_image
+    entrypoint: ["node", "/app/retention.cjs"]
+    command: ["--hourly"]
+    mem_limit: 128m
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      PGHOST: postiz-postgres
+      PGUSER: postiz-user
+      PGDATABASE: postiz-db
+      PGPASSWORD: ${POSTIZ_DB_PASSWORD:?Falta POSTIZ_DB_PASSWORD en .env}
+    volumes:
+      - ./retention.cjs:/app/retention.cjs:ro
+      - postiz-uploads:/uploads
+    depends_on:
+      postiz-postgres:
+        condition: service_healthy
+    networks: [datos]
 
   postiz-postgres:
     <<: *runtime
