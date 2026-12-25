@@ -264,6 +264,10 @@ both redirects in the same app under the Postiz HTTPS origin,
 the organization scopes under **Auth** even for personal profiles. Recreate only
 Postiz with the command above and authorize each channel separately from the allowed IP.
 
+For TikTok, set `TIKTOK_CLIENT_ID` and `TIKTOK_CLIENT_SECRET` in `postiz/.env`.
+Use Sandbox credentials for testing. When switching environments, update both
+values and recreate only Postiz with the command above.
+
 Only the owner should create the first account. Keep `DISABLE_REGISTRATION=true`, verify
 that a second signup is blocked, then review the IP restriction in a separate PR before
 opening access. The existing n8n backup does not cover Postiz. Back up both databases,

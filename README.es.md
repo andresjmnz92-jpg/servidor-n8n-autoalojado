@@ -269,6 +269,10 @@ los dos retornos en la misma aplicación con el dominio HTTPS de Postiz,
 en **Auth** los permisos de organización incluso para el perfil personal. Recrea
 solo Postiz con el comando anterior y autoriza cada canal por separado desde la IP permitida.
 
+Para TikTok, guarda `TIKTOK_CLIENT_ID` y `TIKTOK_CLIENT_SECRET` en `postiz/.env`.
+Usa las credenciales de Sandbox para las pruebas. Cuando cambies de entorno,
+actualiza ambos valores y recrea solo Postiz con el comando anterior.
+
 Solo el dueño debe crear la primera cuenta. Mantén `DISABLE_REGISTRATION=true`, verifica que
 no admita otra alta y revisa la restricción de IP en una PR aparte antes de abrir el acceso.
 El respaldo de n8n no incluye Postiz. Respalda ambas bases, los archivos y la configuración
