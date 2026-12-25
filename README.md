@@ -261,3 +261,31 @@ Only the owner should create the first account. Keep `DISABLE_REGISTRATION=true`
 that a second signup is blocked, then review the IP restriction in a separate PR before
 opening access. The existing n8n backup does not cover Postiz. Back up both databases,
 uploads and configuration separately and test a restore before connecting channels.
+
+### Postiz upload retention
+
+The pinned v1.47.0 image uses `Math.random()` for filenames. Treat public URLs as
+shareable links. A future upstream change to `crypto.randomBytes(32).toString('hex')`
+would fit the existing Caddy rule. Keep the raw request URI check and test directory
+and traversal requests from outside the trusted IP after upgrades.
+
+The optional [retention service](postiz/retention.cjs) reuses the pinned image on the
+internal database network. Run the tests on the PC with `node --test postiz/retention.test.cjs`.
+On the server, review the dry run first. Its file list contains private links.
+Start the service only after approving that list and checking your backup.
+
+```sh
+docker compose -f postiz/compose.yaml --env-file postiz/.env run --rm --no-deps -T retention --dry-run
+docker compose -f postiz/compose.yaml --env-file postiz/.env up -d --no-deps --pull never --no-build retention
+docker compose -f postiz/compose.yaml --env-file postiz/.env logs --tail 10 retention
+```
+
+At startup and hourly, it removes dated image and MP4 files older than 72 hours.
+It keeps pending posts (even overdue), drafts, errors, recurring threads, processing
+media and files referenced by other protected records. A published post keeps its
+files for at least 72 hours after both scheduled and actual publication. It checks
+paths, IDs and thumbnails and briefly locks Post and Media against writes. A busy
+lock, query failure or unreadable attachment list skips the cleanup. Database rows
+remain unchanged, so old previews and library entries can point to expired files.
+Stop with `docker compose -f postiz/compose.yaml --env-file postiz/.env stop retention`.
+Stopping cannot recover deleted files. Recheck the schema and dry run after upgrades.
