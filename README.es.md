@@ -251,6 +251,17 @@ La entrada estándar permite leer la versión de Git aunque Docker siga montando
 anterior del archivo. Comprueba desde fuera el HTTPS de Postiz y `/healthz` de n8n. Tras un
 reinicio, repite los dos comandos de Caddy desde la conexión de confianza para recuperar el acceso.
 
+Para las páginas de Facebook e [Instagram con Facebook Business](https://docs.postiz.com/self-host/providers/instagram),
+configura `FACEBOOK_APP_ID` y `FACEBOOK_APP_SECRET` en `postiz/.env`. Registra ambos retornos
+con el dominio HTTPS de Postiz, `/integrations/social/facebook` y `/integrations/social/instagram`.
+Recrea solo la aplicación con
+`docker compose -f postiz/compose.yaml --env-file postiz/.env up -d --no-deps --pull never --no-build postiz`.
+Valida y recarga Caddy como se indica arriba. El panel y la API siguen restringidos por IP.
+Cualquiera con la URL exacta puede leer una imagen o un MP4, incluso de un borrador. Desde
+otra IP, comprueba que GET y HEAD funcionan con un archivo real y que `/uploads/`, `/auth`,
+`/api/auth/can-register` y POST al archivo devuelven 403. Revisa el patrón de nombres
+al actualizar Postiz.
+
 Solo el dueño debe crear la primera cuenta. Mantén `DISABLE_REGISTRATION=true`, verifica que
 no admita otra alta y revisa la restricción de IP en una PR aparte antes de abrir el acceso.
 El respaldo de n8n no incluye Postiz. Respalda ambas bases, los archivos y la configuración

@@ -19,8 +19,21 @@
 }
 
 postiz.{$N8N_DOMAIN} {
-	# Only the setup connection may claim the first account. Fail closed on restart.
-	@denied not remote_ip {$POSTIZ_SETUP_IP:127.0.0.1}
-	respond @denied 403
-	reverse_proxy postiz:5000
+	# The dashboard, API and OAuth redirects stay on the trusted connection.
+	@trusted remote_ip {$POSTIZ_SETUP_IP:127.0.0.1}
+	handle @trusted {
+		reverse_proxy postiz:5000
+	}
+
+	# Meta fetches media by URL. Match only Postiz's dated local files.
+	@media {
+		method GET HEAD
+		vars_regexp {http.request.orig_uri} ^/uploads/[0-9]{4}/[0-9]{2}/[0-9]{2}/[a-f0-9]{32,64}[.](jpe?g|png|gif|webp|avif|bmp|tiff?|mp4)([?].*)?$
+	}
+	handle @media {
+		reverse_proxy postiz:5000
+	}
+	handle {
+		respond 403
+	}
 }

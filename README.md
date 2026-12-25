@@ -246,6 +246,17 @@ Standard input reads the file from Git even if the single-file bind mount still 
 an older copy. Check HTTPS for Postiz and n8n's `/healthz` from outside. After a restart,
 repeat the two Caddy commands from the trusted connection to restore setup access.
 
+For Facebook Pages and [Instagram via Facebook Business](https://docs.postiz.com/self-host/providers/instagram),
+set `FACEBOOK_APP_ID` and `FACEBOOK_APP_SECRET` in `postiz/.env`. Register both redirects
+under the Postiz HTTPS origin, `/integrations/social/facebook` and `/integrations/social/instagram`.
+Recreate only the app with
+`docker compose -f postiz/compose.yaml --env-file postiz/.env up -d --no-deps --pull never --no-build postiz`.
+Validate and reload Caddy as above. The dashboard and API remain IP-restricted.
+Anyone with the exact URL can read an uploaded image or MP4, including drafts. From a
+different IP, check that GET and HEAD work for a real file and that `/uploads/`, `/auth`,
+`/api/auth/can-register` and POST to the file return 403. Recheck the filename pattern
+when upgrading Postiz.
+
 Only the owner should create the first account. Keep `DISABLE_REGISTRATION=true`, verify
 that a second signup is blocked, then review the IP restriction in a separate PR before
 opening access. The existing n8n backup does not cover Postiz. Back up both databases,
