@@ -234,40 +234,35 @@ los respaldos y las próximas actualizaciones.
 
 Después de fusionar la PR, ejecuta `git pull --ff-only` en el servidor. Crea una sola vez
 `postiz/.env` con permisos 600 según [la plantilla](postiz/.env.example). Git lo ignora.
-Guarda la clave de cifrado en un lugar seguro. Durante el alta, usa la misma IP pública
-de confianza para SSH y el navegador. Desde la raíz del repo en esa sesión SSH, ejecuta
+Guarda la clave de cifrado en un lugar seguro. Caddy reenvía todas las solicitudes a Postiz,
+que exige iniciar sesión para acceder al panel. Antes de recargar Caddy, verifica que exista
+la cuenta del dueño y que `DISABLE_REGISTRATION=true`. Desde la raíz del repo, ejecuta
 cada paso solo si el anterior salió bien. Espera a que la web esté lista antes de recargar Caddy.
 
 ```sh
 docker compose -f postiz/compose.yaml --env-file postiz/.env config -q
 docker compose -f postiz/compose.yaml --env-file postiz/.env up -d
 docker compose -f postiz/compose.yaml --env-file postiz/.env ps
-setup_ip=${SSH_CONNECTION%% *}
-docker compose exec -T -e POSTIZ_SETUP_IP="${setup_ip:?SSH required}" caddy caddy validate --adapter caddyfile --config - < caddy_config/Caddyfile
-docker compose exec -T -e POSTIZ_SETUP_IP="${setup_ip:?SSH required}" caddy caddy reload --adapter caddyfile --config - < caddy_config/Caddyfile
+docker compose exec -T caddy caddy validate --adapter caddyfile --config - < caddy_config/Caddyfile
+docker compose exec -T caddy caddy reload --adapter caddyfile --config - < caddy_config/Caddyfile
 ```
 
 La entrada estándar permite leer la versión de Git aunque Docker siga montando una copia
-anterior del archivo. Comprueba desde fuera el HTTPS de Postiz y `/healthz` de n8n. Tras un
-reinicio, repite los dos comandos de Caddy desde la conexión de confianza para recuperar el acceso.
+anterior del archivo. Comprueba desde fuera que `/auth/login` de Postiz y `/healthz` de n8n
+devuelvan HTTP 200 y que `/api/auth/can-register` de Postiz devuelva `{"register":false}`.
 
 Para las páginas de Facebook e [Instagram con Facebook Business](https://docs.postiz.com/self-host/providers/instagram),
 configura `FACEBOOK_APP_ID` y `FACEBOOK_APP_SECRET` en `postiz/.env`. Registra ambos retornos
 con el dominio HTTPS de Postiz, `/integrations/social/facebook` y `/integrations/social/instagram`.
 Recrea solo la aplicación con
 `docker compose -f postiz/compose.yaml --env-file postiz/.env up -d --no-deps --pull never --no-build postiz`.
-Valida y recarga Caddy como se indica arriba. El panel y la API siguen restringidos por IP.
-Cualquiera con la URL exacta puede leer una imagen o un MP4, incluso de un borrador. Desde
-otra IP, comprueba que GET y HEAD funcionan con un archivo real y que `/uploads/`, `/auth`,
-`/api/auth/can-register` y POST al archivo devuelven 403. Revisa el patrón de nombres
-al actualizar Postiz.
 
 El perfil y la página de [LinkedIn](https://docs.postiz.com/self-host/providers/linkedin)
 comparten `LINKEDIN_CLIENT_ID` y `LINKEDIN_CLIENT_SECRET` en `postiz/.env`. Registra
 los dos retornos en la misma aplicación con el dominio HTTPS de Postiz,
 `/integrations/social/linkedin` y `/integrations/social/linkedin-page`. Comprueba
 en **Auth** los permisos de organización incluso para el perfil personal. Recrea
-solo Postiz con el comando anterior y autoriza cada canal por separado desde la IP permitida.
+solo Postiz con el comando anterior y autoriza cada canal por separado.
 
 Para TikTok, guarda `TIKTOK_CLIENT_ID` y `TIKTOK_CLIENT_SECRET` en `postiz/.env`.
 Usa las credenciales de Sandbox para las pruebas. Cuando cambies de entorno,
@@ -276,18 +271,13 @@ actualiza ambos valores y recrea solo Postiz con el comando anterior.
 Para conectar X con OAuth 2.0, configura `X_OAUTH_VERSION`, `X_CLIENT_ID` y
 `X_CLIENT_SECRET` en `postiz/.env`. Recrea solo Postiz con el comando anterior.
 
-Solo el dueño debe crear la primera cuenta. Mantén `DISABLE_REGISTRATION=true`, verifica que
-no admita otra alta y revisa la restricción de IP en una PR aparte antes de abrir el acceso.
 El respaldo de n8n no incluye Postiz. Respalda ambas bases, los archivos y la configuración
 por separado y prueba la restauración antes de conectar canales.
 
 ### Retención de archivos de Postiz
 
-La imagen fijada en v1.47.0 usa `Math.random()` para los nombres. Cualquiera que obtenga
-una URL pública puede compartirla. Cambiar el generador en Postiz a
-`crypto.randomBytes(32).toString('hex')` sería compatible con la regla actual de Caddy.
-Conserva la comprobación de la URI original y prueba desde otra IP que se rechacen
-tanto los directorios como los intentos de subir de carpeta tras cada actualización.
+La imagen fijada en v1.47.0 usa `Math.random()` para los nombres. Cualquiera con la URL
+pública puede acceder a la imagen o al MP4, incluso si pertenece a un borrador.
 
 El [servicio opcional de limpieza](postiz/retention.cjs) reutiliza esa imagen en la red
 interna de la base. En el PC, ejecuta `node --test postiz/retention.test.cjs`.
