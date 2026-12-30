@@ -255,9 +255,12 @@ Recreate only the app with
 [LinkedIn](https://docs.postiz.com/self-host/providers/linkedin) profiles and pages
 share `LINKEDIN_CLIENT_ID` and `LINKEDIN_CLIENT_SECRET` in `postiz/.env`. Register
 both redirects in the same app under the Postiz HTTPS origin,
-`/integrations/social/linkedin` and `/integrations/social/linkedin-page`. Check
-the organization scopes under **Auth** even for personal profiles. Recreate only
-Postiz with the command above and authorize each channel separately.
+`/integrations/social/linkedin` and `/integrations/social/linkedin-page`. At startup,
+Compose limits personal profiles to `openid profile w_member_social`. Pages still
+require organization permissions. Without a refresh token, reconnect before expiry
+(normally 60 days). Wait for Temporal to be healthy before recreating only Postiz
+with the command above. After an image upgrade, check the logs for
+`LinkedIn profile scopes ready`. A patch warning leaves startup enabled.
 
 For TikTok, set `TIKTOK_CLIENT_ID` and `TIKTOK_CLIENT_SECRET` in `postiz/.env`.
 Use Sandbox credentials for testing. When switching environments, update both

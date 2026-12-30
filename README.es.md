@@ -260,9 +260,13 @@ Recrea solo la aplicación con
 El perfil y la página de [LinkedIn](https://docs.postiz.com/self-host/providers/linkedin)
 comparten `LINKEDIN_CLIENT_ID` y `LINKEDIN_CLIENT_SECRET` en `postiz/.env`. Registra
 los dos retornos en la misma aplicación con el dominio HTTPS de Postiz,
-`/integrations/social/linkedin` y `/integrations/social/linkedin-page`. Comprueba
-en **Auth** los permisos de organización incluso para el perfil personal. Recrea
-solo Postiz con el comando anterior y autoriza cada canal por separado.
+`/integrations/social/linkedin` y `/integrations/social/linkedin-page`. Al arrancar,
+Compose limita el perfil personal a `openid profile w_member_social`. Las páginas
+siguen requiriendo permisos de organización. Sin token de renovación, reconecta
+antes del vencimiento (normalmente 60 días). Espera a que Temporal esté saludable
+antes de recrear solo Postiz con el comando anterior. Tras actualizar la imagen,
+busca `LinkedIn profile scopes ready` en el registro. Si el ajuste falla, verás
+un aviso y el arranque continuará.
 
 Para TikTok, guarda `TIKTOK_CLIENT_ID` y `TIKTOK_CLIENT_SECRET` en `postiz/.env`.
 Usa las credenciales de Sandbox para las pruebas. Cuando cambies de entorno,
