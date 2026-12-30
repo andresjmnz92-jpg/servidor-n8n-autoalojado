@@ -14,6 +14,34 @@ services:
     <<: *runtime
     mem_limit: 1792m
     image: &postiz_image ghcr.io/gitroomhq/postiz-app:latest@sha256:60ea50479116d319b1feda4a74398492c251a5cae0cc1b9a1889ca64aa017397
+    # Only the personal provider. Keep the image's original startup even on a mismatch.
+    command:
+      - sh
+      - -c
+      - |
+        node <<'NODE' || echo "WARNING: LinkedIn profile patch failed; continuing startup" >&2
+        const fs = require('node:fs');
+        const personal = ['openid', 'profile', 'w_member_social'];
+        const original = [...personal, 'r_basicprofile', 'rw_organization_admin',
+                          'w_organization_social', 'r_organization_social'];
+        const block = scopes => "this.scopes = [\n" +
+          scopes.map(s => "            '" + s + "',\n").join('') + "        ];";
+        const files = ['backend', 'orchestrator'].map(app =>
+          'apps/' + app + '/dist/libraries/nestjs-libraries/src/integrations/social/linkedin.provider.js');
+        const sources = files.map(file => fs.readFileSync(file, 'utf8'));
+        for (const [i, source] of sources.entries()) {
+          if (!source.includes(block(original)) && !source.includes(block(personal)))
+            throw new Error('Unexpected LinkedIn profile scopes in ' + files[i]);
+        }
+        for (const [i, source] of sources.entries()) {
+          if (source.includes(block(personal))) continue;
+          const file = files[i];
+          fs.writeFileSync(file + '.tmp', source.replace(block(original), block(personal)));
+          fs.renameSync(file + '.tmp', file);
+        }
+        console.log('LinkedIn profile scopes ready in backend and orchestrator');
+        NODE
+        nginx && pnpm run pm2
     environment:
       MAIN_URL: https://postiz.sikorre.com
       FRONTEND_URL: https://postiz.sikorre.com
