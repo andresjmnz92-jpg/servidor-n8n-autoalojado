@@ -252,6 +252,8 @@ under the Postiz HTTPS origin, `/integrations/social/facebook` and `/integration
 Recreate only the app with
 `docker compose -f postiz/compose.yaml --env-file postiz/.env up -d --no-deps --pull never --no-build postiz`.
 
+For Threads, set `THREADS_APP_ID` and `THREADS_APP_SECRET` in `postiz/.env`.
+
 [LinkedIn](https://docs.postiz.com/self-host/providers/linkedin) profiles and pages
 share `LINKEDIN_CLIENT_ID` and `LINKEDIN_CLIENT_SECRET` in `postiz/.env`. Register
 both redirects in the same app under the Postiz HTTPS origin,
