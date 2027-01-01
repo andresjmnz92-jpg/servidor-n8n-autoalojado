@@ -257,6 +257,8 @@ con el dominio HTTPS de Postiz, `/integrations/social/facebook` y `/integrations
 Recrea solo la aplicación con
 `docker compose -f postiz/compose.yaml --env-file postiz/.env up -d --no-deps --pull never --no-build postiz`.
 
+Para Threads, configura `THREADS_APP_ID` y `THREADS_APP_SECRET` en `postiz/.env`.
+
 El perfil y la página de [LinkedIn](https://docs.postiz.com/self-host/providers/linkedin)
 comparten `LINKEDIN_CLIENT_ID` y `LINKEDIN_CLIENT_SECRET` en `postiz/.env`. Registra
 los dos retornos en la misma aplicación con el dominio HTTPS de Postiz,
